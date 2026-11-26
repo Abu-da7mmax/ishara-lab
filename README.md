@@ -6,12 +6,12 @@ Ishara is a bilingual educational website for learning digital communications th
 
 ## Explore the lab
 
-- Study 16 open lessons, from waveforms and sampling to BPSK and bit error rate.
+- Study 16 open lessons with worked examples, four quiz questions per lesson, and downloadable Python exercises.
 - Adjust amplitude, frequency, phase, sampling rate, and noise in the interactive signal lab.
 - Compare measured and theoretical BER for BPSK over an AWGN channel.
 - Identify waveform changes in Signal Detective and track your progress locally.
 
-The interface supports English, Arabic, and dark mode. Progress and notes are stored in the browser.
+The interface supports English, Arabic, and dark mode. Progress and notes are stored in the browser. Use **My progress** to export or restore lesson progress, quiz history, experiment results, and notes. Signal Detective progress is stored separately in the same browser.
 
 ## Run the website locally
 
