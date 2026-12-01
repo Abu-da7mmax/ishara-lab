@@ -1,0 +1,38 @@
+name: Project checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check JavaScript syntax
+        run: |
+          for file in *.js; do node --check "$file"; done
+      - name: Check Python syntax
+        run: python -m py_compile digital_communication.py
+      - name: Run BER simulation
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -m pip install -r requirements.txt
+          python digital_communication.py
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          rows = list(csv.DictReader(Path("ber_results.csv").open()))
+          assert len(rows) == 7
+          assert Path("ber_curve.png").stat().st_size > 0
+          for row in rows:
+              assert 0 <= float(row["ber_measured"]) <= 1
+              assert 0 < float(row["ber_theory"]) < 1
+          PY
