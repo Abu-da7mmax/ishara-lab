@@ -36,3 +36,8 @@ jobs:
               assert 0 <= float(row["ber_measured"]) <= 1
               assert 0 < float(row["ber_theory"]) < 1
           PY
+      - name: Check the mobile lab in Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+          node tests/lab-smoke.mjs

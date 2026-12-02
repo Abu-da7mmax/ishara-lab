@@ -17,53 +17,26 @@ window.addEventListener('ishara-ready', () => {
   ];
   let revealed = false;
   function draw() {
-    const canvas = document.getElementById('detectivePlot');
-    if (!canvas) return;
-    const width = canvas.clientWidth;
-    const height = 240;
-    const scale = window.devicePixelRatio || 1;
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-    const x = time => 35 + time * (width - 50);
-    const y = value => 115 - value * 40;
-    ctx.strokeStyle = '#52766a';
-    ctx.fillStyle = '#c5d8cc';
-    ctx.font = '11px Arial';
-    for (let i = 0; i <= 4; i++) {
-      ctx.beginPath();ctx.moveTo(x(i/4),15);ctx.lineTo(x(i/4),215);ctx.stroke();
-      ctx.fillText(String(i/4),x(i/4)-5,233);
-    }
-    for (let value = -2; value <= 2; value++) {
-      ctx.beginPath();ctx.moveTo(35,y(value));ctx.lineTo(width-15,y(value));ctx.stroke();
-      ctx.fillText(String(value),10,y(value)+4);
-    }
-    for (let wave = 0; wave < 2; wave++) {
-      ctx.strokeStyle = wave ? '#f5c677' : '#a9e38a';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash(wave ? [6,3] : []);
-      ctx.beginPath();
-      for (let i=0;i<=700;i++) {
-        const time=i/700;
-        const amplitude=wave && challenge===0 ? 2 : 1;
-        const frequency=wave && challenge===1 ? 4 : 2;
-        const phase=wave && challenge===2 ? Math.PI/2 : 0;
-        const value=amplitude*Math.sin(2*Math.PI*frequency*time+phase);
-        if(i===0)ctx.moveTo(x(time),y(value));else ctx.lineTo(x(time),y(value));
+    responsivePlot(document.getElementById('detectivePlot'), {
+      xmax: 1, ymax: 2.5, xLabel: 't (s)', yLabel: 'x(t) (V)',
+      draw({ctx,x,y,dark,left}) {
+        plotCurve(ctx,x,y,1,t => Math.sin(4*Math.PI*t),dark ? '#8db4ff' : '#2157bd');
+        const amplitude = challenge === 0 ? 2 : 1;
+        const frequency = challenge === 1 ? 4 : 2;
+        const phase = challenge === 2 ? Math.PI/2 : 0;
+        plotCurve(ctx,x,y,1,t => amplitude*Math.sin(2*Math.PI*frequency*t+phase),dark ? '#ffbd66' : '#9c5600',true);
+        if (revealed) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = dark ? '#d0daeb' : '#35455d';
+          ctx.fillText(challenge===0?'A: 1 V → 2 V':challenge===1?'f: 2 Hz → 4 Hz':'φ: 0° → 90°',left+64,15);
+        }
       }
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    if(revealed){
-      ctx.fillStyle='#ffffff';
-      ctx.fillText(challenge===0?'A: 1 V → 2 V':challenge===1?'f: 2 Hz → 4 Hz':'φ: 0° → 90°',45,18);
-    }
+    });
   }
   function render() {
     revealed=false;
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===button));
-    document.getElementById('app').innerHTML = `<section class="hero"><div><h1>${t('Signal detective','محقق الإشارات')}</h1><p>${t('Compare the reference and changed wave. Identify the one property that changed.','قارن الموجة المرجعية بالموجة المعدّلة، وحدد الخاصية الوحيدة التي تغيرت.')}</p></div></section><section class="card wide"><div class="actions">${names.map((_,i)=>`<button class="secondary" data-case="${i}">${t('Challenge','التحدي')} ${i+1} ${completed.includes(i)?'✓':''}</button>`).join('')}</div><h2 style="margin-top:22px">${t('What changed?','ما الذي تغير؟')}</h2><div class="wave"><small>${t('Voltage (V) · green solid: reference · yellow dashed: changed','الجهد (V) · أخضر متصل: المرجع · أصفر متقطع: المعدّلة')}</small><canvas id="detectivePlot" style="height:240px" aria-label="${t('Two sine waves compared over one second','مقارنة موجتين جيبيتين خلال ثانية')}"></canvas><small>Time (s)</small></div><div class="actions">${names.map((name,i)=>`<button class="primary" data-answer="${i}">${name}</button>`).join('')}</div><div id="detectiveFeedback" aria-live="polite"></div><p class="sub">${t('Completed challenges are saved in this browser.','تُحفظ التحديات المكتملة في هذا المتصفح.')}</p></section>`;
+    document.getElementById('app').innerHTML = `<section class="hero"><div><h1>${t('Signal detective','محقق الإشارات')}</h1><p>${t('Compare the reference and changed wave. Identify the one property that changed.','قارن الموجة المرجعية بالموجة المعدّلة، وحدد الخاصية الوحيدة التي تغيرت.')}</p></div></section><section class="card wide"><div class="actions">${names.map((_,i)=>`<button class="secondary" data-case="${i}">${t('Challenge','التحدي')} ${i+1} ${completed.includes(i)?'✓':''}</button>`).join('')}</div><h2 style="margin-top:22px">${t('What changed?','ما الذي تغير؟')}</h2><div class="wave"><small>${t('Voltage (V) · blue solid: reference · amber dashed: changed','الجهد (V) · أزرق متصل: المرجع · كهرماني متقطع: المعدّلة')}</small><canvas id="detectivePlot" style="height:240px" aria-label="${t('Two sine waves compared over one second','مقارنة موجتين جيبيتين خلال ثانية')}"></canvas><small>Time (s)</small></div><div class="actions">${names.map((name,i)=>`<button class="primary" data-answer="${i}">${name}</button>`).join('')}</div><div id="detectiveFeedback" aria-live="polite"></div><p class="sub">${t('Completed challenges are saved in this browser.','تُحفظ التحديات المكتملة في هذا المتصفح.')}</p></section>`;
     document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{challenge=Number(b.dataset.case);render()});
     document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
       const correct=Number(b.dataset.answer)===challenge;

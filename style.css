@@ -61,3 +61,22 @@ body>aside{background:var(--surface);border-color:var(--line);width:260px;paddin
 @media(max-width:760px){body>aside,html[dir=ltr] body>aside,html[dir=rtl] body>aside{position:relative;width:100%;height:auto;padding:18px 20px}.side-label,#lessonList,.local{display:none}nav{display:flex;overflow:auto;gap:8px}nav button{white-space:nowrap;font-size:14px;min-height:44px}main,html[dir=ltr] main,html[dir=rtl] main{margin:0;padding:0 16px}.brand{font-size:28px}.brand span{font-size:25px}.card,html[data-theme=dark] .card{padding:21px}.lesson-heading{padding:25px 0}.lesson-heading select{display:block;margin:8px 0;width:100%}.hero{gap:16px}.hero p{font-size:16px}.stats{grid-template-columns:1fr}.stat b{font-size:18px}.orbit{width:80px;height:80px;flex-shrink:0}.wave canvas{height:250px}.card p{font-size:16px}.actions{gap:10px}.actions button{flex:1}header>span{display:none}header{justify-content:flex-end;min-height:70px}.preferences{width:100%;justify-content:flex-end}.question-prep{padding:14px}h2{font-size:23px}.notebook button{width:auto}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 html[data-theme=dark] body>aside{background:var(--surface)}html[data-theme=dark] p,html[data-theme=dark] nav button{color:var(--muted)}html[data-theme=dark] nav button.active,html[data-theme=dark] .lesson-item.selected,html[data-theme=dark] .tag,html[data-theme=dark] .stages span,html[data-theme=dark] .pill{background:var(--soft);color:var(--teal);border-color:var(--line)}html[data-theme=dark] .option:has(input:checked){background:var(--soft);border-color:var(--teal)}html[data-theme=dark] #toast{background:#283d68;color:#fff}html[data-theme=dark] .row{border-color:var(--line)}.controls input{min-width:0}.lesson-heading select{padding:9px 38px 9px 12px;border:1px solid var(--line);border-radius:8px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%238497b3' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+
+/* Keep plot sizing independent of intrinsic canvas dimensions and page direction. */
+.wave, .concept-figure, .grid > *, .study-layout > * { min-inline-size: 0; }
+.wave canvas, .concept-figure canvas {
+  display: block;
+  direction: ltr;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: clamp(220px, 38vw, 320px);
+}
+.concept-figure { margin-inline: 0; }
+.experiment-table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.experiment-table th, .experiment-table td {
+  padding: .6rem .3rem;
+  border-bottom: 1px solid currentColor;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.experiment-table th:first-child { width: 30%; }

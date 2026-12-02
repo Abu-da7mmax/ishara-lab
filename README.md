@@ -4,6 +4,10 @@ Ishara is a bilingual educational website for learning digital communications th
 
 [Open the live lab](https://ishara-lab.pages.dev)
 
+## Try an experiment in 30 seconds
+
+Open the live lab and choose **Signal lab → BPSK channel and BER → Run experiment and save result**. Increase **Eb/N0**, run it again, and compare the measured and theoretical bit error rates.
+
 ## Explore the lab
 
 - Study 16 open lessons with worked examples, four quiz questions per lesson, and downloadable Python exercises.
@@ -33,3 +37,7 @@ The simulation writes `ber_results.csv` and `ber_curve.png` to the working direc
 ## Implementation
 
 The website uses HTML, CSS, JavaScript, and Canvas. The downloadable simulation uses Python, NumPy, and Matplotlib. The live site is hosted on Cloudflare Pages.
+
+## Publish to Cloudflare Pages
+
+For a manual upload, use a clean checkout of the exact commit on main whose **Project checks** passed. Make a ZIP with the root HTML, CSS, JavaScript and Python simulation files so that index.html is at the archive root. Upload it to the existing ishara-lab Pages project. Check the live signal plot, BPSK plot and Signal Detective in both languages after deployment.
