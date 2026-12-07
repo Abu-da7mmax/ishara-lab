@@ -5,14 +5,17 @@ function getPreference(name) {
 function setPreference(name, value) {
   try { localStorage.setItem(name, value); } catch { }
 }
-const isArabic = getPreference('ishara-language') === 'ar';
+let sessionLanguage; try { sessionLanguage = sessionStorage.getItem('ishara-language'); } catch {}
+const isArabic = (sessionLanguage || getPreference('ishara-language')) === 'ar';
 root.lang = isArabic ? 'ar' : 'en';
 root.dir = isArabic ? 'rtl' : 'ltr';
 const languageButton = document.getElementById('language');
 languageButton.textContent = isArabic ? 'English' : 'العربية';
 languageButton.lang = isArabic ? 'en' : 'ar';
 languageButton.onclick = () => {
+  window.isharaCaptureSession?.();
   setPreference('ishara-language', isArabic ? 'en' : 'ar');
+  try { sessionStorage.setItem('ishara-language', isArabic ? 'en' : 'ar'); } catch {}
   location.reload();
 };
 const themeButton = document.getElementById('theme');

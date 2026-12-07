@@ -2,7 +2,7 @@ const appScript = document.createElement('script');
 const showArabic = document.documentElement.lang === 'ar';
 const signalReady = () => window.dispatchEvent(new Event('ishara-ready'));
 
-appScript.src = showArabic ? 'app.js?v=charts-1' : 'app.en.js?v=charts-1';
+appScript.src = showArabic ? 'app.js?v=ofdm-2' : 'app.en.js?v=ofdm-2';
 appScript.onload = () => {
   if (typeof window.lessonDepth === 'undefined') {
     signalReady();
@@ -10,7 +10,7 @@ appScript.onload = () => {
   }
 
   const upgrade = document.createElement('script');
-  upgrade.src = 'upgrade.js?v=charts-1';
+  upgrade.src = 'upgrade.js?v=ofdm-2';
   upgrade.onload = signalReady;
   upgrade.onerror = signalReady;
   document.body.append(upgrade);

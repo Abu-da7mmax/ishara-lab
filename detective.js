@@ -4,10 +4,7 @@ window.addEventListener('ishara-ready', () => {
   const button = document.createElement('button');
   button.textContent = t('⌕ Signal detective', '⌕ محقق الإشارات');
   document.querySelector('nav').append(button);
-  const key = 'ishara-detective-v1';
-  let completed = [];
-  try { completed = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
-  if (!Array.isArray(completed)) completed = [];
+  // Completion shares the main progress object, including its backup.
   let challenge = 0;
   const names = [t('Amplitude','السعة'),t('Frequency','التردد'),t('Phase','الطور')];
   const explanations = [
@@ -36,24 +33,26 @@ window.addEventListener('ishara-ready', () => {
   function render() {
     revealed=false;
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===button));
-    document.getElementById('app').innerHTML = `<section class="hero"><div><h1>${t('Signal detective','محقق الإشارات')}</h1><p>${t('Compare the reference and changed wave. Identify the one property that changed.','قارن الموجة المرجعية بالموجة المعدّلة، وحدد الخاصية الوحيدة التي تغيرت.')}</p></div></section><section class="card wide"><div class="actions">${names.map((_,i)=>`<button class="secondary" data-case="${i}">${t('Challenge','التحدي')} ${i+1} ${completed.includes(i)?'✓':''}</button>`).join('')}</div><h2 style="margin-top:22px">${t('What changed?','ما الذي تغير؟')}</h2><div class="wave"><small>${t('Voltage (V) · blue solid: reference · amber dashed: changed','الجهد (V) · أزرق متصل: المرجع · كهرماني متقطع: المعدّلة')}</small><canvas id="detectivePlot" style="height:240px" aria-label="${t('Two sine waves compared over one second','مقارنة موجتين جيبيتين خلال ثانية')}"></canvas><small>Time (s)</small></div><div class="actions">${names.map((name,i)=>`<button class="primary" data-answer="${i}">${name}</button>`).join('')}</div><div id="detectiveFeedback" aria-live="polite"></div><p class="sub">${t('Completed challenges are saved in this browser.','تُحفظ التحديات المكتملة في هذا المتصفح.')}</p></section>`;
+    document.getElementById('app').innerHTML = `<section class="hero"><div><h1>${t('Signal detective','محقق الإشارات')}</h1><p>${t('Compare the reference and changed wave. Identify the one property that changed.','قارن الموجة المرجعية بالموجة المعدّلة، وحدد الخاصية الوحيدة التي تغيرت.')}</p></div></section><section class="card wide"><div class="actions">${names.map((_,i)=>`<button class="secondary" data-case="${i}">${t('Challenge','التحدي')} ${i+1} ${state.detective.includes(i)?'✓':''}</button>`).join('')}</div><h2 style="margin-top:22px">${t('What changed?','ما الذي تغير؟')}</h2><div class="wave"><small>${t('Voltage (V) · blue solid: reference · amber dashed: changed','الجهد (V) · أزرق متصل: المرجع · كهرماني متقطع: المعدّلة')}</small><canvas id="detectivePlot" style="height:240px" aria-label="${t('Two sine waves compared over one second','مقارنة موجتين جيبيتين خلال ثانية')}"></canvas><small>${t('Time (s)','الزمن (ث)')}</small></div><div class="actions">${names.map((name,i)=>`<button class="primary" data-answer="${i}">${name}</button>`).join('')}</div><div id="detectiveFeedback" aria-live="polite"></div><p class="sub">${t('Completed challenges are saved in this browser.','تُحفظ التحديات المكتملة في هذا المتصفح.')}</p></section>`;
     document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{challenge=Number(b.dataset.case);render()});
     document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
       const correct=Number(b.dataset.answer)===challenge;
       revealed=correct;
-      if(correct&&!completed.includes(challenge)){
-        completed.push(challenge);
-        try{localStorage.setItem(key,JSON.stringify(completed))}catch{}
+      if(correct&&!state.detective.includes(challenge)){
+        state.detective.push(challenge);
+        save();
       }
       const feedback=document.getElementById('detectiveFeedback');
       feedback.className='feedback'+(correct?'':' error');
       feedback.style.marginTop='18px';
       feedback.textContent=correct?'✓ '+explanations[challenge]:t('Try again. Compare peak height, cycle count and the value at time zero.','حاول مرة أخرى. قارن ارتفاع القمة وعدد الدورات والقيمة عند الزمن صفر.');
-      document.querySelectorAll('[data-case]').forEach(b=>{const i=Number(b.dataset.case);b.textContent=t('Challenge','التحدي')+' '+(i+1)+(completed.includes(i)?' ✓':'')});
+      document.querySelectorAll('[data-case]').forEach(b=>{const i=Number(b.dataset.case);b.textContent=t('Challenge','التحدي')+' '+(i+1)+(state.detective.includes(i)?' ✓':'')});
       draw();
     });
     draw();
   }
+  window.isharaDetectiveCase=()=>challenge;
+  window.isharaOpenDetective=i=>{challenge=Number.isInteger(i)&&i>=0&&i<3?i:0;render()};
   button.onclick=render;
   window.addEventListener('resize',draw);
 }, {once: true});

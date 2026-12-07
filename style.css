@@ -80,3 +80,8 @@ html[data-theme=dark] body>aside{background:var(--surface)}html[data-theme=dark]
   overflow-wrap: anywhere;
 }
 .experiment-table th:first-child { width: 30%; }
+
+#bpskStatus:not([hidden]), #ofdmStatus:not([hidden]) { padding: .65rem; border-inline-start: 3px solid var(--teal); background: var(--soft); }
+.ofdm-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; }
+.ofdm-controls label { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ofdm-controls select { width:100%; padding:8px; border-radius:6px; }
