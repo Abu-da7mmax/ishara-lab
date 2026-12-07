@@ -1,5 +1,5 @@
 // Draw in CSS pixels, regardless of language direction or screen density.
-function responsivePlot(canvas, { xmax, ymax, ymin = -ymax, xLabel, yLabel, integer = false, draw }) {
+function responsivePlot(canvas, { xmax, xmin = 0, ymax, ymin = -ymax, xLabel, yLabel, integer = false, draw }) {
   if (!canvas) return;
   canvas.plotObserver?.disconnect();
   const paint = () => {
@@ -19,7 +19,7 @@ function responsivePlot(canvas, { xmax, ymax, ymin = -ymax, xLabel, yLabel, inte
     const number = v => String(Number(v.toFixed(3)));
     const left = Math.max(36, ...ticks.map(v => ctx.measureText(number(v)).width + 12));
     const right = width - 22, top = 26, bottom = height - 45;
-    const x = v => left + v / xmax * (right - left);
+    const x = v => left + (v-xmin) / (xmax-xmin) * (right - left);
     const y = v => bottom - (v - ymin) / (ymax - ymin) * (bottom - top);
     const line = (x1,y1,x2,y2) => {
       ctx.beginPath();
@@ -36,7 +36,7 @@ function responsivePlot(canvas, { xmax, ymax, ymin = -ymax, xLabel, yLabel, inte
     }
     const divisions = width < 340 ? 3 : 4;
     for (let i = 0; i <= divisions; i++) {
-      const v = integer ? Math.round(xmax * i / divisions) : xmax * i / divisions;
+      const v = integer ? Math.round(xmin + (xmax-xmin) * i / divisions) : xmin + (xmax-xmin) * i / divisions;
       ctx.strokeStyle = '#8292a44d';
       line(x(v), top, x(v), bottom);
       ctx.textAlign = 'center';
@@ -110,9 +110,12 @@ function experimentTable(runs, arabic) {
   const ber = n => Number.isFinite(n) ? n.toExponential(3) : '—';
   const rows = runs.slice(-10).reverse().map(run => {
     const bpsk = run.type === 'bpsk';
-    const title = bpsk ? 'BPSK' : (arabic ? 'إشارة' : 'Signal');
+    const ofdm = run.type === 'ofdm';
+    const title = ofdm ? 'OFDM' : bpsk ? 'BPSK' : (arabic ? 'إشارة' : 'Signal');
     const date = new Date(run.date).toLocaleDateString(arabic ? 'ar-SA' : 'en');
-    const details = bpsk
+    const details = ofdm
+      ? [`N = ${value(run.N)} · CP = ${value(run.cp)} · d = ${value(run.delay)}`, `SNR = ${run.snr===null?'∞':value(run.snr)} dB · h = ${value(run.echo)}`, `BER = ${ber(run.ber)} · EVM = ${value(Math.round(run.evm*10000)/100)}%`]
+      : bpsk
       ? [`Eb/N0 = ${value(run.db)} dB`, `${arabic ? 'الأخطاء' : 'Errors'}: <bdi dir="ltr">${value(run.errors)} / ${value(run.N)}</bdi>`,
         `${arabic ? 'BER المقاسة' : 'Measured BER'}: <bdi dir="ltr">${ber(run.ber)}</bdi>`, `${arabic ? 'BER النظرية' : 'Theoretical BER'}: <bdi dir="ltr">${ber(run.theory)}</bdi>`]
       : [`A = ${value(run.A)} V · f = ${value(run.f)} Hz`, `fs = ${value(run.fs)} Hz · φ = ${value(run.phase)}°`,

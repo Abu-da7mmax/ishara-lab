@@ -10,12 +10,13 @@ Open the live lab and choose **Signal lab → BPSK channel and BER → Run exper
 
 ## Explore the lab
 
-- Study 16 open lessons with worked examples, four quiz questions per lesson, and downloadable Python exercises.
+- Study 17 open lessons with worked examples, four quiz questions per lesson, and downloadable Python exercises.
 - Adjust amplitude, frequency, phase, sampling rate, and noise in the interactive signal lab.
 - Compare measured and theoretical BER for BPSK over an AWGN channel.
+- Explore OFDM with BPSK subcarriers, IDFT/DFT, cyclic prefix, a two-tap channel, AWGN, equalization, BER and EVM.
 - Identify waveform changes in Signal Detective and track your progress locally.
 
-The interface supports English, Arabic, and dark mode. Progress and notes are stored in the browser. Use **My progress** to export or restore lesson progress, quiz history, experiment results, and notes. Signal Detective progress is stored separately in the same browser.
+The interface supports English, Arabic, and dark mode. Progress and notes are stored in the browser. Use **My progress** to export or restore lesson progress, quiz history, experiment results, and notes. Signal Detective progress is included in new backups; old backups are still accepted.
 
 ## Run the website locally
 
@@ -41,3 +42,7 @@ The website uses HTML, CSS, JavaScript, and Canvas. The downloadable simulation 
 ## Publish to Cloudflare Pages
 
 For a manual upload, use a clean checkout of the exact commit on main whose **Project checks** passed. Make a ZIP with the root HTML, CSS, JavaScript and Python simulation files so that index.html is at the archive root. Upload it to the existing ishara-lab Pages project. Check the live signal plot, BPSK plot and Signal Detective in both languages after deployment.
+
+## Browser regression tests
+
+Run `npm install --no-save --package-lock=false playwright@1.58.2`, `npx playwright install chromium`, then `node tests/lab-smoke.mjs`. To check production, set `ISHARA_BASE_URL=https://ishara-lab.pages.dev/` before running the same test. Tests use isolated browser storage and do not modify server data.
