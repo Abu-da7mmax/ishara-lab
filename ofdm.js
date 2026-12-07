@@ -10,7 +10,7 @@ delay = 3
 echo = 0.5
 # Two consecutive OFDM symbols; a cyclic prefix protects the second.
 prev = np.fft.ifft(2*rng.integers(0, 2, N)-1)
-frame = np.concatenate([prev[-cp:], prev, x[-cp:], x])
+frame = np.concatenate([prev[-cp:] if cp else prev[:0], prev, x[-cp:] if cp else x[:0], x])
 h = np.zeros(delay+1); h[0] = 1; h[delay] = echo
 r = np.convolve(frame, h)
 start = N + 2*cp
@@ -54,7 +54,7 @@ function ofdmTransform(v,inverse=false){
   return [re/(inverse?n:1),im/(inverse?n:1)];
  });
 }
-let ofdmSettings={N:16,cp:4,delay:3,echo:.5,snr:null};
+let ofdmSettings={N:16,cp:4,delay:3,echo:.5,snr:null},lastOfdm=null;
 function validOfdmSettings(p){return !!p&&[8,16,32].includes(p.N)&&[0,2,4,8].includes(p.cp)&&[1,3,6].includes(p.delay)&&[0,.25,.5,.75].includes(p.echo)&&[null,5,15,30].includes(p.snr)}
 function validOfdmRun(r){return validOfdmSettings(r)&&Number.isInteger(r.errors)&&r.errors>=0&&r.errors<=r.N&&Number.isFinite(r.ber)&&r.ber===r.errors/r.N&&Number.isFinite(r.evm)&&r.evm>=0}
 function ofdmSimulate(p){
@@ -84,13 +84,17 @@ function renderOfdmContent(){
 }
 function bindOfdm(){
  const status=document.getElementById('ofdmStatus');
- for(const el of document.querySelectorAll('[data-ofdm]'))el.onchange=()=>{ofdmSettings[el.dataset.ofdm]=el.value==='null'?null:Number(el.value);if(document.getElementById('ofdmTime')){status.hidden=false;status.textContent=ot('Settings changed; run again to update the result.','تغيرت الإعدادات؛ أعد التشغيل لتحديث النتيجة.')}};
- document.getElementById('ofdmReset').onclick=()=>{ofdmSettings={N:16,cp:4,delay:3,echo:.5,snr:null};renderLab()};
+ for(const el of document.querySelectorAll('[data-ofdm]'))el.onchange=()=>{ofdmSettings[el.dataset.ofdm]=el.value==='null'?null:Number(el.value);markOfdmStale()};
+ document.getElementById('ofdmReset').onclick=()=>{ofdmSettings={N:16,cp:4,delay:3,echo:.5,snr:null};lastOfdm=null;renderLab()};
  document.getElementById('ofdmRun').onclick=()=>{
   const p={...ofdmSettings},sim=ofdmSimulate(p);
   const result={type:'ofdm',...p,errors:sim.errors,ber:sim.ber,evm:sim.evm,date:new Date().toISOString()};
-  state.runs.push(result);const saved=save();
-  status.hidden=true;status.textContent='';
+  state.runs.push(result);const saved=save();lastOfdm={p,sim,saved};showOfdm(lastOfdm);markOfdmStale();
+ };
+ if(lastOfdm){showOfdm(lastOfdm);markOfdmStale()}
+}
+function markOfdmStale(){const status=document.getElementById('ofdmStatus');if(!status||!lastOfdm)return;const stale=Object.keys(ofdmSettings).some(k=>ofdmSettings[k]!==lastOfdm.p[k]);status.hidden=!stale;status.textContent=stale?ot('Settings changed; run again to update the result.','تغيرت الإعدادات؛ أعد التشغيل لتحديث النتيجة.'):''}
+function showOfdm({p,sim,saved}){
   const cpOK=p.echo===0||p.cp>=p.delay,eff=(100*p.N/(p.N+p.cp)).toFixed(1);
   document.getElementById('ofdmResult').innerHTML='<p dir="ltr">N = '+p.N+' · CP = '+p.cp+' · d = '+p.delay+' · h = '+p.echo+' · SNR = '+(p.snr===null?'∞':p.snr)+' dB</p><div class="stats"><div class="stat"><small>BER</small><b dir="ltr">'+sim.errors+'/'+p.N+' = '+sim.ber.toFixed(3)+'</b></div><div class="stat"><small>RMS EVM</small><b dir="ltr">'+(100*sim.evm).toFixed(2)+'%</b></div><div class="stat"><small>'+ot('Useful time efficiency','كفاءة الزمن المفيد')+'</small><b dir="ltr">'+eff+'%</b></div></div><p>'+ (cpOK?ot('Prefix covers channel memory.','البادئة تغطي ذاكرة القناة.'):ot('Prefix is shorter than channel memory: ISI/ICI may occur.','البادئة أقصر من ذاكرة القناة: قد يحدث تداخل الرموز والحوامل.'))+' · '+(saved?ot('Result saved.','حُفظت النتيجة.'):ot('Not saved; export a backup.','لم تُحفظ؛ صدّر نسخة احتياطية.'))+'</p><div class="wave"><p>'+ot('Transmit waveform: blue real, amber imaginary (prefix included)','الموجة المرسلة: الأزرق حقيقي، الكهرماني تخيلي (مع البادئة)')+'</p><canvas id="ofdmTime" role="img" aria-label="'+ot('Complex OFDM waveform versus sample','موجة OFDM المركبة مقابل العينة')+'"></canvas></div><div class="wave"><p>'+ot('Recovered constellation: blue received symbols; amber ideal BPSK points','كوكبة الاستقبال: أزرق رموز مستقبلة؛ كهرماني نقاط BPSK المثالية')+'</p><canvas id="ofdmConstellation" role="img" aria-label="'+ot('Equalized OFDM constellation','كوكبة OFDM بعد المعادلة')+'"></canvas></div>';
   const tx=p.cp?[...sim.x.slice(-p.cp),...sim.x]:sim.x;
@@ -99,5 +103,4 @@ function bindOfdm(){
   const bound=Math.max(1.25,...sim.Z.flat().map(Math.abs))*1.1;
   // Signed I/Q axes.
   responsivePlot(document.getElementById('ofdmConstellation'),{xmin:-bound,xmax:bound,ymax:bound,xLabel:'I',yLabel:'Q',draw({ctx,x,y,dark}){[-1,1].forEach(v=>plotDot(ctx,x(v),y(0),5,dark?'#ffbd66':'#9c5600'));sim.Z.forEach(z=>plotDot(ctx,x(z[0]),y(z[1]),3,dark?'#8db4ff':'#2157bd'))}});
- };
 }

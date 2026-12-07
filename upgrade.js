@@ -90,7 +90,7 @@ bindSignal=function(){document.querySelectorAll('.controls input').forEach(el=>e
 // Capture only temporary UI state for a language reload; durable progress stays in localStorage.
 window.isharaCaptureSession=()=>{
   try{sessionStorage.setItem('ishara-session-v2',JSON.stringify({
-    view:$('#detectivePlot')?'detective':view,current,params,labMode,bpskSettings,lastBpsk,ofdmSettings,
+    view:$('#detectivePlot')?'detective':view,current,params,labMode,bpskSettings,lastBpsk,ofdmSettings,lastOfdm,
     detectiveCase:window.isharaDetectiveCase?.()??0,
     answers:[...document.querySelectorAll('#quizForm input:checked')].map(el=>[el.name,el.value]),
     note:$('#note')?.value,scroll:window.scrollY
@@ -106,7 +106,8 @@ if(restoredSession){
   if(['signal','bpsk','ofdm'].includes(r.labMode))labMode=r.labMode;
   if(r.bpskSettings)bpskSettings=r.bpskSettings;
   if(r.lastBpsk)lastBpsk=r.lastBpsk;
-  if(r.ofdmSettings)ofdmSettings={...ofdmSettings,...r.ofdmSettings};
+  if(validOfdmSettings(r.ofdmSettings))ofdmSettings={...r.ofdmSettings};
+  if(r.lastOfdm&&validOfdmSettings(r.lastOfdm.p))lastOfdm=r.lastOfdm;
 }
 render();
 if(restoredSession){

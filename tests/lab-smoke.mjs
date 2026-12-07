@@ -36,14 +36,16 @@ try {
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => {errors.push(error.message);console.error('Browser error:',error.message)});
   await page.goto(base);
   for (const language of ['en', 'ar']) {
     if (language === 'ar') await page.locator('#language').click();
     await page.waitForFunction(lang => document.documentElement.lang === lang, language);
     const detective = page.getByRole('button', { name: /Signal detective|محقق الإشارات/i });
     await detective.waitFor();
+    console.log('Testing language:',language);
     await page.locator('[data-view="lab"]').click();
+    await page.locator('button[onclick="labMode=\'signal\';renderLab()"]').click();
     await assertPlot(page, '#signal');
     await page.locator('#f').evaluate(el=>{el.value=8;el.dispatchEvent(new Event('input'))});
     await page.locator('#fs').evaluate(el=>{el.value=10;el.dispatchEvent(new Event('input'))});
@@ -54,6 +56,7 @@ try {
     assert.equal(await page.locator('#duration').inputValue(),'1');
     assert.equal(await page.locator('#refToggle').isChecked(),true);
     await page.getByRole('button', { name: /BPSK/ }).click();
+    await page.locator('#eb').evaluate(el=>{el.value=4;el.dispatchEvent(new Event('input'))});
     await page.locator('button[onclick="runBpsk()"]').click();
     await assertPlot(page, '#berCanvas');
     await page.locator('#eb').evaluate(el=>{el.value=10;el.dispatchEvent(new Event('input'))});
@@ -62,6 +65,7 @@ try {
     await page.locator('button[onclick="runBpsk()"]').click();
     assert.equal(await page.locator('#bpskStatus').isVisible(),false);
     await page.getByRole('button',{name:'OFDM',exact:true}).click();
+    await page.locator('#ofdmReset').click();
     await page.locator('#ofdmRun').click();
     await assertPlot(page,'#ofdmTime');await assertPlot(page,'#ofdmConstellation');
     const numerical=await page.evaluate(()=>({good:ofdmSimulate({N:16,cp:4,delay:3,echo:.5,snr:null}),bad:ofdmSimulate({N:16,cp:0,delay:6,echo:.75,snr:null})}));
@@ -81,16 +85,23 @@ try {
     assert.match(await page.locator('#lessonList .lesson-item').nth(16).textContent(),/✓/);
     await page.locator('#theme').click();
     await page.locator('[data-view="dashboard"]').click();assert.match(await page.locator('.experiment-table').textContent(),/OFDM/);
-    const backup=await page.evaluate(()=>JSON.stringify({version:1,...state}));
+    const downloadPromise=page.waitForEvent('download');
+    await page.locator('button[onclick*="ishara-backup.json"]').click();
+    const downloaded=await downloadPromise;
+    const stream=await downloaded.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);
+    const backup=Buffer.concat(chunks).toString('utf8');
     assert.ok(JSON.parse(backup).detective.includes(1));
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#importFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(backup)});
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ishara-progress-v1')).notes[16]==='QA bilingual OFDM note');
+    await page.locator('[data-view="learn"]').click();assert.equal(await page.locator('#note').inputValue(),'QA bilingual OFDM note');
     await page.locator('[data-view="lab"]').click();await page.getByRole('button',{name:'OFDM',exact:true}).click();await page.locator('#ofdm-cp').selectOption('2');
     await page.locator('#language').click();await page.waitForFunction(lang=>document.documentElement.lang===lang,language==='en'?'ar':'en');
     await page.locator('#ofdm-cp').waitFor();assert.equal(await page.locator('#ofdm-cp').inputValue(),'2');
     await page.locator('#language').click();await page.waitForFunction(lang=>document.documentElement.lang===lang,language);
     await page.locator('#ofdm-cp').waitFor();
+    assert.equal(await page.locator('#ofdm-cp').inputValue(),'2');
+    console.log('Passed language:',language);
   }
   assert.deepEqual(errors, []);
 } finally {
